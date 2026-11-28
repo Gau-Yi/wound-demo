@@ -72,8 +72,6 @@ details summary{min-height:32px;display:flex;align-items:center}
 .shoot label{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:76px;border:2px dashed #9fc0de;border-radius:12px;color:var(--pri-d);background:var(--soft);font-weight:600;cursor:pointer}
 .shoot label b{font-size:24px}
 .shoot input{display:none}
-.notation{background:#f5f9fc;border-left:3px solid var(--pri);border-radius:6px;padding:10px;margin-top:10px;font-size:13px;line-height:1.7;white-space:pre-wrap;word-break:break-word}
-.notation b{color:var(--pri-d)}
 .err{color:var(--dan);font-size:13px;margin-top:6px}
 .note{background:#fff8e1;border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:12px;line-height:1.6}
 .overlay{position:absolute;inset:0;background:#0008;z-index:10}
@@ -159,28 +157,6 @@ const multi=(opts,codes,other,otherCode='99')=>{ // 選到其他且有說明時�
   String(codes).split(',').forEach(c=>{c=c.trim();if(!c)return;let d=lbl(opts,c)||c;if(c===otherCode&&other)d+='('+other+')';out.push(d);});return out.join('、');};
 const gradeText=(t,code)=>t==='燙傷'?(GR_BURN_TXT[code]||''):(lbl(GR_PS,code)||'');
 
-/* ---------- 護理紀錄組句 ---------- */
-function notationI(r,w){return '護理措施為'+multi(NI,r.nursingIntervention,r.nursingInterventionOther)+'。';}
-function notationO(r,w){
-  const t=w.woundType,region=regionName(w),burn=t==='燙傷';
-  let head=region+t;
-  const L=+r.woundLength||0,W=+r.woundWidth||0,D=+r.woundDepth||0;
-  const size=(!r.woundSizeNA&&(L||W||D))?`${L}×${W}×${D}cm`:'';
-  if(burn)head+='，燒傷面積佔全身'+((+r.scaldRange>0)?(+r.scaldRange):(region==='外生殖器'?1:9))+'%';
-  else head+=size;
-  const parts=[head];
-  parts.push('周圍皮膚'+multi(SKIN,r.surroundSkin,r.surroundSkinOther));
-  parts.push((lbl(QTY,r.exudateQuantity||'')||'')+'傷口滲出物');
-  const q=r.exudateQuantity!=='0'?multi(QLT,r.exudateQuality,r.exudateQualityOther):'';
-  if(q)parts.push('滲液黏稠度呈'+q);
-  if(gradeOpts(t)&&r.woundGrade){const g=gradeText(t,r.woundGrade);if(g)parts.push('傷口等級'+g);}
-  let dress=(r.contactIsolate==='0'?'有':'無')+'接觸隔離'; // 0=需要、1=不需要
-  const pat=multi(patOpts(t),r.dressingPattern,r.dressingPatternOther);
-  if(pat){const fr=multi(FREQ,r.dressingPatternFreq,r.dressingPatternFreqOther);dress+=',傷口'+(fr?'因'+fr:'')+'使用'+pat;}
-  parts.push(dress);
-  return parts.join('，')+'。';}
-
-
 /* ---------- 表單元件 ---------- */
 const radio=(name,opts,val,vert)=>`<div class="opts ${vert?'v':''}">`+opts.map(o=>`<label><input type="radio" name="${name}" value="${esc(o[0])}" ${val===o[0]?'checked':''}><span>${esc(o[1])}${o[2]?`<small>${esc(o[2])}</small>`:''}</span></label>`).join('')+'</div>';
 const check=(name,opts,val,vert)=>{const s=new Set(String(val||'').split(',').filter(Boolean));return `<div class="opts ${vert?'v':''}">`+opts.map(o=>`<label><input type="checkbox" name="${name}" value="${esc(o[0])}" ${s.has(o[0])?'checked':''}><span>${esc(o[1])}</span></label>`).join('')+'</div>';};
@@ -201,7 +177,7 @@ const sortRec=a=>a.sort((x,y)=>(y.evalDate+y.evalTime).localeCompare(x.evalDate+
 function renderList(){
   $('#title').textContent='傷口部位';
   const ws=db.wounds;
-  $('#app').innerHTML=(memOnly?'<div class="note" style="background:#fdecea">此瀏覽器環境無法使用本機儲存，資料僅保留在目前頁面（重新整理會消失），請隨時使用「匯出 JSON」。</div>':'')+`<div class="note">示範流程：①新增傷口部位 → ②進入該傷口新增「傷口評估」(含照片) → ③系統自動產生「護理紀錄」文字（Notation O／I）。資料只存在本機瀏覽器。</div>
+  $('#app').innerHTML=(memOnly?'<div class="note" style="background:#fdecea">此瀏覽器環境無法使用本機儲存，資料僅保留在目前頁面（重新整理會消失），請隨時使用「匯出 JSON」。</div>':'')+`<div class="note">示範流程：①新增傷口部位 → ②進入該傷口新增「傷口評估」(含照片) → ③在評估記錄查看填寫內容與照片。資料只存在本機瀏覽器。</div>
   <div class="bar" style="justify-content:space-between;margin:0 0 10px"><span class="muted">共 ${ws.length} 個傷口部位</span></div>`+
   (ws.length?ws.map(w=>{const rc=sortRec(db.records.filter(r=>r.woundId===w.id));const last=rc[0];
    return `<div class="card"><div class="row" style="align-items:center"><div style="flex:3"><b>${esc(regionName(w))}</b> <span class="tag">${esc(w.woundType==='其他'&&w.woundTypeOther?w.woundTypeOther:w.woundType)}</span>${w.depart?`<span class="tag">${esc(lbl(DEPART,w.depart))}</span>`:''}
@@ -277,13 +253,10 @@ function renderRecords(){
     ${go&&r.woundGrade?`<span class="tag c">${esc(gradeText(t,r.woundGrade))}</span>`:''}${sz?`<span class="muted"> 大小 ${esc(sz)}</span>`:''}</div>
     <div class="bar" style="margin:0"><button class="btn o sm" data-e="${r.id}">編輯</button><button class="btn d sm" data-d="${r.id}">刪除</button></div></div>
     ${r.photos&&r.photos.length?`<div class="photos">${r.photos.map(p=>`<div class="ph"><img src="${p.data}" data-zoom alt="傷口照片"></div>`).join('')}</div>`:''}
-    <details><summary class="muted" style="cursor:pointer;margin-top:6px">查看詳細評估</summary><div class="detail">${rows.map(x=>`<b>${x[0]}</b><span>${esc(x[1])}</span>`).join('')}</div></details>
-    <div class="notation"><b>護理紀錄 O：</b>${esc(notationO(r,w))}\n<b>護理紀錄 I：</b>${esc(notationI(r,w))}</div>
-    <div class="bar"><button class="btn s sm" data-copy="${r.id}">複製護理紀錄文字</button></div></div>`}).join(''):'<div class="card muted">尚無評估紀錄。</div>')+'<button class="btn p fab" id="addR">＋ 新增評估</button>';
+    <details><summary class="muted" style="cursor:pointer;margin-top:6px">查看詳細評估</summary><div class="detail">${rows.map(x=>`<b>${x[0]}</b><span>${esc(x[1])}</span>`).join('')}</div></details></div>`}).join(''):'<div class="card muted">尚無評估紀錄。</div>')+'<button class="btn p fab" id="addR">＋ 新增評估</button>';
   $('#addR').onclick=()=>setView({name:'addRecord',woundId:w.id});
   document.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>setView({name:'addRecord',woundId:w.id,recId:b.dataset.e}));
   document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{if(confirm('刪除此評估紀錄？')){db.records=db.records.filter(r=>r.id!==b.dataset.d);save();render();}});
-  document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>{const r=db.records.find(x=>x.id===b.dataset.copy);navigator.clipboard.writeText(notationO(r,w)+'\n'+notationI(r,w)).then(()=>{b.textContent='已複製 ✓'});});
   bindZoom();
 }
 
@@ -310,7 +283,6 @@ function renderAddRecord(){
    ${sec('換藥方式'+(t==='燙傷'?'（燙傷）':''),check('dressingPattern',patOpts(t),r.dressingPattern,true)+`<div id="patOther" class="hidden" style="margin-top:6px">${inp('dressingPatternOther','其他方式',r.dressingPatternOther)}</div>`)}
    ${sec('換藥頻次',radio('dressingPatternFreq',FREQ,r.dressingPatternFreq)+`<div id="freqOther" class="hidden" style="margin-top:6px">${inp('dressingPatternFreqOther','其他頻次',r.dressingPatternFreqOther)}</div>`)}
    ${sec('護理措施',check('nursingIntervention',NI,r.nursingIntervention,true)+`<div id="niOther" class="hidden" style="margin-top:6px">${inp('nursingInterventionOther','其他措施',r.nursingInterventionOther)}</div>`)}
-   ${sec('護理紀錄預覽（系統自動產生）','<div class="notation" id="preview"></div>')}
    <div class="bar actions"><div class="err" id="err"></div><button type="button" class="btn s" id="cancel">取消</button><button class="btn p">儲存</button></div></form>`;
   const f=$('#f');
   const collect=()=>{const o={};
@@ -335,8 +307,7 @@ function renderAddRecord(){
     $('#qltOther').classList.toggle('hidden',!c('exudateQuality').includes('99'));
     $('#freqOther').classList.toggle('hidden',getRadio(f,'dressingPatternFreq')!=='99');
     $('#patOther').classList.toggle('hidden',!c('dressingPattern').includes('99'));
-    $('#niOther').classList.toggle('hidden',!c('nursingIntervention').includes('99'));
-    const o=collect();$('#preview').innerHTML='<b>O：</b>'+esc(notationO(o,w))+'\n<b>I：</b>'+esc(notationI(o,w));};
+    $('#niOther').classList.toggle('hidden',!c('nursingIntervention').includes('99'));};
   f.addEventListener('change',toggles);f.addEventListener('input',toggles);
   if($('#dittoBtn'))$('#dittoBtn').onclick=()=>{ // 同上筆：帶入除日期時間、照片外的欄位
     const seed=prev;
