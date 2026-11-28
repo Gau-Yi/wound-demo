@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1565a8">
+<title>傷口評估 → 傷口紀錄（手機示範）</title>
+<style>
+:root{--pri:#1565a8;--pri-d:#0d4575;--soft:#e7f1fa;--bg:#eef2f6;--card:#fff;--line:#dbe3ea;--mut:#6b7785;--dan:#c62828}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:#cfd8e0;color:#1d252d;font-size:15px;display:flex;justify-content:center;align-items:center}
+.phone{width:100%;height:100vh;height:100dvh;background:var(--bg);display:flex;flex-direction:column;position:relative;overflow:hidden;overflow:clip}
+@media (min-width:560px) and (min-height:600px){.phone{width:400px;height:min(860px,calc(100vh - 32px));border:10px solid #14181d;border-radius:44px;box-shadow:0 18px 50px #0006}}
+header{background:var(--pri);color:#fff;display:flex;align-items:center;gap:4px;padding:calc(8px + env(safe-area-inset-top)) 6px 8px;flex:none;box-shadow:0 2px 6px #0003;z-index:3}
+header h1{font-size:17px;margin:0;flex:1;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ico{width:44px;height:44px;border:0;background:none;color:#fff;font-size:26px;border-radius:50%;cursor:pointer;flex:none}
+.ico:active{background:#fff3}
+main{flex:1;min-height:0;position:relative;overflow-y:auto;overscroll-behavior:contain;padding:12px 12px 24px;-webkit-overflow-scrolling:touch}
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px #0001}
+.card h2{font-size:14px;margin:0 0 10px;color:var(--pri-d)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+.row>*{flex:1;min-width:84px}
+.card>.row>div:first-child{min-width:150px}
+.row>.bar{flex:0 0 auto;flex-wrap:nowrap;min-width:0}
+label.f{display:block;font-size:12px;color:var(--mut);margin-bottom:4px}
+input[type=text],input[type=number],input[type=date],input[type=time],select{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:16px;background:#f8fafc;color:inherit}
+input:focus,select:focus{outline:2px solid var(--pri);border-color:transparent;background:#fff}
+/* 選項：膠囊按鈕 */
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts label{display:flex;cursor:pointer}
+/* 隱藏的 input 必須定位在自己的按鈕內，否則取得焦點時瀏覽器會捲動整個畫面 */
+.opts label,label.opts{position:relative}
+.opts input{position:absolute;top:0;left:0;margin:0;opacity:0;width:1px;height:1px}
+.opts input+span,label.opts input+span{display:flex;flex-direction:column;justify-content:center;min-height:40px;padding:6px 14px;border:1px solid var(--line);border-radius:20px;background:#f8fafc;user-select:none}
+.opts input:checked+span{background:var(--pri);border-color:var(--pri);color:#fff}
+.opts input:focus-visible+span{outline:2px solid var(--pri-d);outline-offset:2px}
+.opts small{display:block;font-size:12px;color:var(--mut);margin-top:2px;line-height:1.4}
+.opts input:checked+span small{color:#dcecfa}
+.opts.v{display:grid;grid-template-columns:1fr 1fr}
+.opts.v input+span{width:100%;border-radius:12px;text-align:center;align-items:center}
+.opts.v label>span{flex:1}
+.opts.v:has(small){grid-template-columns:1fr}
+.opts.v:has(small) input+span{align-items:flex-start;text-align:left}
+label.opts{flex:0 0 auto!important;min-width:0!important}
+.btn{border:0;border-radius:12px;min-height:44px;padding:8px 16px;cursor:pointer;font:inherit;font-weight:600}
+.btn.p{background:var(--pri);color:#fff}.btn.s{background:#e3e9ef;color:#333}
+.btn.d{background:#fff;color:var(--dan);border:1px solid #f0c2c2}.btn.o{background:var(--soft);color:var(--pri-d)}
+.btn.sm{min-height:36px;padding:4px 14px;font-size:13px}
+.btn:active,.opts input+span:active{filter:brightness(.92)}
+.bar{display:flex;gap:8px;justify-content:flex-end;margin-top:10px;flex-wrap:wrap;align-items:center}
+/* 表單底部固定按鈕列 */
+.actions{position:sticky;bottom:-24px;margin:0 -12px -24px;padding:10px 12px calc(14px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line);z-index:2}
+.actions .btn{flex:1}.actions .btn.p{flex:2}
+.actions .err{flex-basis:100%;margin:0}.actions .err:empty{display:none}
+.fab{position:sticky;bottom:0;display:block;width:100%;box-shadow:0 6px 16px #1565a866;border-radius:26px;min-height:52px;z-index:2}
+.hidden{display:none!important}
+.tag{display:inline-block;background:var(--soft);color:var(--pri-d);border-radius:10px;padding:2px 9px;font-size:12px;margin:0 4px 0 0}
+.tag.c{background:#fdecea;color:var(--dan)}
+.muted{color:var(--mut);font-size:13px;line-height:1.5}
+.detail{display:grid;grid-template-columns:84px 1fr;gap:6px 8px;font-size:13px;margin-top:10px}
+.detail b{color:var(--mut);font-weight:normal}
+details summary{min-height:32px;display:flex;align-items:center}
+.photos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.photos:empty{display:none}
+.photos .ph{position:relative}
+.photos img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block;cursor:zoom-in}
+.photos .x{position:absolute;top:4px;right:4px;background:#000b;color:#fff;border:0;border-radius:50%;width:28px;height:28px;font-size:16px;cursor:pointer}
+.shoot{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.shoot label{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:76px;border:2px dashed #9fc0de;border-radius:12px;color:var(--pri-d);background:var(--soft);font-weight:600;cursor:pointer}
+.shoot label b{font-size:24px}
+.shoot input{display:none}
+.notation{background:#f5f9fc;border-left:3px solid var(--pri);border-radius:6px;padding:10px;margin-top:10px;font-size:13px;line-height:1.7;white-space:pre-wrap;word-break:break-word}
+.notation b{color:var(--pri-d)}
+.err{color:var(--dan);font-size:13px;margin-top:6px}
+.note{background:#fff8e1;border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:12px;line-height:1.6}
+.overlay{position:absolute;inset:0;background:#0008;z-index:10}
+#sheet{display:flex;align-items:flex-end}
+#sheet>div{width:100%;background:#fff;border-radius:20px 20px 0 0;padding:14px 14px calc(18px + env(safe-area-inset-bottom));display:grid;gap:8px}
+#lightbox{display:flex;align-items:center;justify-content:center;background:#000e}
+#lightbox img{max-width:100%;max-height:100%}
+</style>
+</head>
+<body>
+<div class="phone">
+  <header>
+    <button class="ico" id="btnBack" aria-label="返回">‹</button>
+    <h1 id="title">傷口評估</h1>
+    <button class="ico" id="btnMore" aria-label="更多功能">⋮</button>
+  </header>
+  <main id="app"></main>
+  <div id="sheet" class="overlay hidden"><div>
+    <button class="btn o" id="btnExport">匯出資料（JSON，含照片）</button>
+    <button class="btn o" id="btnImport">匯入資料</button>
+    <button class="btn d" id="btnClear">清空所有資料</button>
+    <button class="btn s" id="btnClose">取消</button>
+  </div></div>
+  <div id="lightbox" class="overlay hidden"><img alt="放大照片"></div>
+  <input type="file" id="importFile" accept="application/json" class="hidden">
+</div>
+
+<script>
+/* ===================================================================
+ * 傷口評估 → 傷口紀錄（手機 UI 獨立示範，單一 HTML，無需後端／網路）
+ * 資料存於瀏覽器 localStorage，可由右上角「⋮」匯出 JSON（含照片 base64 與 metadata）。
+ * =================================================================== */
+const STORE='woundDemoV1';
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const O=(...kv)=>kv.reduce((a,v,i)=>i%2?a:(a.push([v,kv[i+1]]),a),[]); // [[code,label],...]
+
+/* ---------- 部位選項 ---------- */
+const PT='壓傷'; // 壓力性傷口種類名稱
+const REGION={
+ pressure:O('P01','薦骨','P02','坐骨粗隆-左','P03','坐骨粗隆-右','P04','大粗隆-右','P05','大粗隆-左','P06','腸骨瘠-右','P07','腸骨瘠-左','P08','左肩胛','P09','右肩胛','P17','左手肘','P18','右手肘','P10','左踝骨外側','P11','右踝骨外側','P12','左足跟','P13','右足跟','P14','枕骨','P15','右膝','P16','左膝','999','其他'),
+ burn:O('B01','胸部','B02','右上臂','B03','左上臂','B04','右下臂','B05','左下臂','B06','會陰','B07','右大腿','B08','左大腿','B09','右小腿','B10','左小腿','B11','頭頸','B12','後胸','B13','右髖關節','B14','左髖關節','B15','右膝關','B16','左膝關','999','其他'),
+ general:O('W01','胸部','W02','右上臂','W03','左上臂','W04','右下臂','W05','左下臂','W06','右大腿','W07','左大腿','W08','右小腿','W09','左小腿','W10','背部','W11','左肩','W12','右肩','W13','頸','W14','枕骨','W15','腹部','W16','右手掌','W17','左手掌','W18','臉','W19','頭','W20','右足背','W21','左足背','W22','右腳趾','W23','左腳趾','W24','左臀','W25','右臀','W26','左手背','W28','右手背','W27','左手指','W29','右手指','W30','左足踝','W31','右足踝','W32','左足跟','W33','右足跟','W34','左足底','W35','右足底','W36','右髖關節','W37','左髖關節','W38','右膝關','W39','左膝關','999','其他')};
+const DEPART=O('0','開刀房','1','急診','2','門診','3','骨科','4','外科','5','住院');
+const TYPES=['外傷','非外傷','家暴','開刀',PT,'手術','燙傷','蜂窩性組織炎','DM Foot','其他'];
+const regionKey=t=>t===PT?'pressure':t==='燙傷'?'burn':'general';
+const regionName=w=>{ if(w.regionSelect==='999') return w.regionOther||'其他';
+  for(const k in REGION){const f=REGION[k].find(x=>x[0]===w.regionSelect); if(f) return f[1];} return w.regionSelect||''; };
+const REASONS=O('001','未確實執行翻身','002','骨突處反覆摩擦','003','輸液滲漏','004','膠布黏貼','005','約束','006','管路壓迫','007','未定時更換尿布','008','使用復健器材（枴杖等）','009','固定物壓迫（背架、頸圈、石膏等）','010','滲出液浸潤','999','其他');
+const OUTSIDE=['家中','長期養護機構','其他醫院','其他'];
+
+/* ---------- 評估選項 ---------- */
+const T3=(...a)=>{const r=[];for(let i=0;i<a.length;i+=3)r.push([a[i],a[i+1],a[i+2]||'']);return r;};
+const SKIN=O('00','正常','01','發白','02','發紅','03','水腫','04','浸潤','99','其他');
+const QTY=O('0','無','1','少','2','中','3','多');
+const QLT=O('00','漿液','01','血液','02','化膿','99','其他');
+const ISOLATE=O('0','需要','1','不需要');
+const PATTERN=O('00','2%CHG','01','B-I','02','N/S','03','紗布','04','凡士林紗','05','優碘紗布','06','優碘藥膏','07','N/S Wet dressing','08','Aq-BI + N/S wet dressing','09','燙傷藥膏','10','人工皮','11','Neomycin oint','12','Tetracycline oint','13','泡棉敷料','14','負壓抽吸敷料','15','防水透氣敷料','16','tegaderm','17','Spersin oint','18','皮膚保護膜','19','皮膚保護噴劑','20','造口粉(powder)','21','藻膠敷料','22','網狀石蠟敷料','23','Aquacel','24','Aquacel Ag','99','其他','26','不適用');
+const PATTERN_BURN=O('00','Aquacel','01','AquacelAg','02','Uburn','03','人工皮(Duoderm)','04','濕敷療法','05','Framycin(Safatula)紗布','06','Neomycin','99','其他','08','不適用');
+const FREQ=O('00','1天1次','01','1天2次','02','1天3次','99','其他','04','不適用');
+const NI=O('00','定時翻身','01','清潔皮膚','02','傷口護理','03','烤燈使用','04','復健','05','皮膚癢處理衛教','06','疤痕處理衛教','07','維持輸出入量平衡','08','疼痛處置','09','居家照護衛教','10','營養指導','11','使用脂肪墊','12','氣墊床','13','減壓床墊','99','其他','15','不適用');
+const GR_PS=T3('1','第I級','皮膚發紅，表皮完整，但壓力除去後30分鐘，局部發紅現象仍存在。','2','第II級','表皮或真皮破損，患部有紅疹、水泡、滲出液或表淺的潰爛。','3','第III級','皮下脂肪、肌肉或更深層受損，有較多滲液及壞死。','4','第IV級','深陷之傷口、皮下組織壞死深及筋膜、關節、骨骼、廣泛性潰爛，有惡臭滲液。','5','深部組織損傷(DTI)','皮下組織損傷，局部的完整皮膚出現紫色或紫褐色的水泡。有堅硬、糊稠、鬆軟的感覺。','6','無法分級(Unstageable)','全層皮膚缺損，傷口底部被腐肉或痂皮覆蓋。');
+const GR_BURN=T3('0','不適用','','1','第I級','Superficial burn：表皮層受損，皮膚發紅沒有水泡。','2','第II級','Superficial partial thickness burn：表皮及部份真皮受損。','3','第III級','Deep partical thickness burn：表皮及真皮受損，有傷及毛囊及皮脂腺。','4','第IV級','Full thickness burn：表皮、真皮及皮下組織。');
+const GR_BURN_TXT={'0':'不適用','1':'第I級(Superficial burn)','2':'第II級(Superficial partial thickness burn)','3':'第III級(Deep partical thickness burn)','4':'第IV級(Full thickness burn)'};
+const gradeOpts=t=>t===PT?GR_PS:t==='燙傷'?GR_BURN:null;
+const patOpts=t=>t==='燙傷'?PATTERN_BURN:PATTERN;
+const showSize=t=>t!=='燙傷';
+
+/* ---------- 狀態 ---------- */
+var memOnly=false;
+let db=load(); let view={name:'list'};
+function load(){try{return JSON.parse(localStorage.getItem(STORE))||{wounds:[],records:[]}}catch(e){memOnly=true;return{wounds:[],records:[]}}}
+function save(){if(memOnly)return true;
+  try{localStorage.setItem(STORE,JSON.stringify(db));return true}
+  catch(e){if(e&&e.name==='QuotaExceededError'){alert('儲存失敗（照片太多，超過瀏覽器容量）。請先「匯出 JSON」備份並刪除舊資料。');return false}
+    memOnly=true;return true}}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const today=()=>new Date().toISOString().slice(0,10);
+const nowT=()=>new Date().toTimeString().slice(0,5);
+const lbl=(opts,code)=>{const f=opts.find(x=>x[0]===code);return f?f[1]:''};
+const multi=(opts,codes,other,otherCode='99')=>{ // 選到其他且有說明時附加括號
+  if(!codes)return '';const out=[];
+  String(codes).split(',').forEach(c=>{c=c.trim();if(!c)return;let d=lbl(opts,c)||c;if(c===otherCode&&other)d+='('+other+')';out.push(d);});return out.join('、');};
+const gradeText=(t,code)=>t==='燙傷'?(GR_BURN_TXT[code]||''):(lbl(GR_PS,code)||'');
+
+/* ---------- 護理紀錄組句 ---------- */
+function notationI(r,w){return '護理措施為'+multi(NI,r.nursingIntervention,r.nursingInterventionOther)+'。';}
+function notationO(r,w){
+  const t=w.woundType,region=regionName(w),burn=t==='燙傷';
+  let head=region+t;
+  const L=+r.woundLength||0,W=+r.woundWidth||0,D=+r.woundDepth||0;
+  const size=(!r.woundSizeNA&&(L||W||D))?`${L}×${W}×${D}cm`:'';
+  if(burn)head+='，燒傷面積佔全身'+((+r.scaldRange>0)?(+r.scaldRange):(region==='外生殖器'?1:9))+'%';
+  else head+=size;
+  const parts=[head];
+  parts.push('周圍皮膚'+multi(SKIN,r.surroundSkin,r.surroundSkinOther));
+  parts.push((lbl(QTY,r.exudateQuantity||'')||'')+'傷口滲出物');
+  const q=r.exudateQuantity!=='0'?multi(QLT,r.exudateQuality,r.exudateQualityOther):'';
+  if(q)parts.push('滲液黏稠度呈'+q);
+  if(gradeOpts(t)&&r.woundGrade){const g=gradeText(t,r.woundGrade);if(g)parts.push('傷口等級'+g);}
+  let dress=(r.contactIsolate==='0'?'有':'無')+'接觸隔離'; // 0=需要、1=不需要
+  const pat=multi(patOpts(t),r.dressingPattern,r.dressingPatternOther);
+  if(pat){const fr=multi(FREQ,r.dressingPatternFreq,r.dressingPatternFreqOther);dress+=',傷口'+(fr?'因'+fr:'')+'使用'+pat;}
+  parts.push(dress);
+  return parts.join('，')+'。';}
+
+
+/* ---------- 表單元件 ---------- */
+const radio=(name,opts,val,vert)=>`<div class="opts ${vert?'v':''}">`+opts.map(o=>`<label><input type="radio" name="${name}" value="${esc(o[0])}" ${val===o[0]?'checked':''}><span>${esc(o[1])}${o[2]?`<small>${esc(o[2])}</small>`:''}</span></label>`).join('')+'</div>';
+const check=(name,opts,val,vert)=>{const s=new Set(String(val||'').split(',').filter(Boolean));return `<div class="opts ${vert?'v':''}">`+opts.map(o=>`<label><input type="checkbox" name="${name}" value="${esc(o[0])}" ${s.has(o[0])?'checked':''}><span>${esc(o[1])}</span></label>`).join('')+'</div>';};
+const inp=(name,label,val,type='text',extra='')=>`<div><label class="f">${label}</label><input type="${type}" name="${name}" value="${esc(val??'')}" ${type==='number'?'inputmode="decimal"':''} ${extra}></div>`;
+const sec=(title,body,id)=>`<div class="card" ${id?`id="${id}"`:''}><h2>${title}</h2>${body}</div>`;
+const getRadio=(f,n)=>{const e=f.querySelector(`input[name="${n}"]:checked`);return e?e.value:''};
+const getCheck=(f,n)=>[...f.querySelectorAll(`input[name="${n}"]:checked`)].map(e=>e.value).join(',');
+const getVal=(f,n)=>{const e=f.querySelector(`[name="${n}"]`);return e?e.value.trim():''};
+
+/* ---------- 畫面：傷口部位清單 ---------- */
+function setView(v){view=v;render();$('#app').scrollTop=0}
+function render(){
+  $('#btnBack').style.visibility=view.name==='list'?'hidden':'visible';
+  ({list:renderList,addWound:renderAddWound,records:renderRecords,addRecord:renderAddRecord})[view.name]();}
+$('#btnBack').onclick=()=>setView(view.name==='addRecord'?{name:'records',woundId:view.woundId}:{name:'list'});
+const sortRec=a=>a.sort((x,y)=>(y.evalDate+y.evalTime).localeCompare(x.evalDate+x.evalTime));
+
+function renderList(){
+  $('#title').textContent='傷口部位';
+  const ws=db.wounds;
+  $('#app').innerHTML=(memOnly?'<div class="note" style="background:#fdecea">此瀏覽器環境無法使用本機儲存，資料僅保留在目前頁面（重新整理會消失），請隨時使用「匯出 JSON」。</div>':'')+`<div class="note">示範流程：①新增傷口部位 → ②進入該傷口新增「傷口評估」(含照片) → ③系統自動產生「護理紀錄」文字（Notation O／I）。資料只存在本機瀏覽器。</div>
+  <div class="bar" style="justify-content:space-between;margin:0 0 10px"><span class="muted">共 ${ws.length} 個傷口部位</span></div>`+
+  (ws.length?ws.map(w=>{const rc=sortRec(db.records.filter(r=>r.woundId===w.id));const last=rc[0];
+   return `<div class="card"><div class="row" style="align-items:center"><div style="flex:3"><b>${esc(regionName(w))}</b> <span class="tag">${esc(w.woundType==='其他'&&w.woundTypeOther?w.woundTypeOther:w.woundType)}</span>${w.depart?`<span class="tag">${esc(lbl(DEPART,w.depart))}</span>`:''}
+   <div class="muted">發生日期：${w.occurDateUnknown?'不詳':esc(w.occurDate)}${w.occurPlace?'　發生地點：'+esc(w.occurPlace==='院內'?'院內'+(w.station?' / '+w.station:''):'院外 / '+(w.occurOutsidePlace==='其他'?w.occurOutsidePlaceOther:w.occurOutsidePlace)):''}　評估 ${rc.length} 筆${last?'，最近 '+esc(last.evalDate+' '+last.evalTime):''}</div></div>
+   <div class="bar" style="margin:0"><button class="btn p sm" data-rec="${w.id}">傷口評估/紀錄</button><button class="btn d sm" data-delw="${w.id}">刪除</button></div></div></div>`}).join(''):'<div class="card muted">尚無傷口部位，請先新增。</div>')+'<button class="btn p fab" id="addW">＋ 新增傷口部位</button>';
+  $('#addW').onclick=()=>setView({name:'addWound'});
+  document.querySelectorAll('[data-rec]').forEach(b=>b.onclick=()=>setView({name:'records',woundId:b.dataset.rec}));
+  document.querySelectorAll('[data-delw]').forEach(b=>b.onclick=()=>{if(confirm('刪除此傷口部位與其所有評估紀錄？')){db.wounds=db.wounds.filter(w=>w.id!==b.dataset.delw);db.records=db.records.filter(r=>r.woundId!==b.dataset.delw);save();render();}});
+}
+
+/* ---------- 畫面：新增傷口部位 ---------- */
+function renderAddWound(){
+  $('#title').textContent='新增傷口部位';
+  $('#app').innerHTML=`<form id="f">
+   ${sec('基本資料',`<div class="row"><div id="dateBox">${inp('occurDate','發生日期 *',today(),'date')}</div><label class="opts"><input type="checkbox" name="occurDateUnknown"><span>不詳</span></label><label class="opts"><input type="checkbox" name="isSupplementary"><span>補輸</span></label></div>`)}
+   ${sec('科室',radio('depart',DEPART,''))}
+   ${sec('傷口種類 *',radio('woundType',TYPES.map(t=>[t,t]),'')+`<div id="typeOther" class="hidden" style="margin-top:8px">${inp('woundTypeOther','其他傷口種類','')}</div>`)}
+   <div id="regionSec"></div>
+   <div id="psSecs" class="hidden">
+    ${sec('發生地點 *',radio('occurPlace',[['院內','院內'],['院外','院外']],'')+`<div id="outsideBox" class="hidden" style="margin-top:8px"><label class="f">院外地點</label><select name="occurOutsidePlace"><option value="">請選擇</option>${OUTSIDE.map(x=>`<option>${x}</option>`).join('')}</select><div id="outsideOther" class="hidden" style="margin-top:6px">${inp('occurOutsidePlaceOther','其他地點','')}</div></div><div id="stationBox" class="hidden" style="margin-top:8px">${inp('station','護理站','')}</div>`)}
+    ${sec('發生原因 *',check('occurReasons',REASONS,'',true)+`<div id="reasonOther" class="hidden" style="margin-top:8px">${inp('occurReasonsOther','其他原因','')}</div>`)}
+   </div>
+   <div class="bar actions"><div class="err" id="err"></div><button type="button" class="btn s" id="cancel">取消</button><button class="btn p">儲存</button></div></form>`;
+  const f=$('#f');
+  const upd=()=>{
+    const t=getRadio(f,'woundType');
+    $('#dateBox').classList.toggle('hidden',f.occurDateUnknown.checked);
+    $('#typeOther').classList.toggle('hidden',t!=='其他');
+    $('#psSecs').classList.toggle('hidden',t!==PT);
+    const keep=getRadio(f,'regionSelect');
+    if(t){const k=regionKey(t);if(f.dataset.rk!==k){f.dataset.rk=k;
+      $('#regionSec').innerHTML=sec('傷口部位'+(t===PT?'('+PT+')':t==='燙傷'?'(燙傷)':'')+' *',radio('regionSelect',REGION[k],'',true)+`<div id="regionOther" class="hidden" style="margin-top:8px">${inp('regionOther','其他部位','')}</div>`);}}
+    else{$('#regionSec').innerHTML='';f.dataset.rk='';}
+    const rs=getRadio(f,'regionSelect');const ro=$('#regionOther');if(ro)ro.classList.toggle('hidden',rs!=='999');
+    const pl=getRadio(f,'occurPlace');$('#stationBox').classList.toggle('hidden',pl!=='院內');$('#outsideBox').classList.toggle('hidden',pl!=='院外');
+    $('#outsideOther').classList.toggle('hidden',getVal(f,'occurOutsidePlace')!=='其他');
+    $('#reasonOther').classList.toggle('hidden',!getCheck(f,'occurReasons').split(',').includes('999'));};
+  f.addEventListener('change',upd);
+  $('#cancel').onclick=()=>setView({name:'list'});
+  f.onsubmit=e=>{e.preventDefault();const t=getRadio(f,'woundType'),err=m=>{$('#err').textContent=m;return false};
+    const o={id:uid(),depart:getRadio(f,'depart'),woundType:t,woundTypeOther:getVal(f,'woundTypeOther'),occurDate:getVal(f,'occurDate'),occurDateUnknown:f.occurDateUnknown.checked,isSupplementary:f.isSupplementary.checked,
+      regionSelect:getRadio(f,'regionSelect'),regionOther:getVal(f,'regionOther'),
+      occurPlace:getRadio(f,'occurPlace'),station:getVal(f,'station'),occurOutsidePlace:getVal(f,'occurOutsidePlace'),occurOutsidePlaceOther:getVal(f,'occurOutsidePlaceOther'),
+      occurReasons:getCheck(f,'occurReasons'),occurReasonsOther:getVal(f,'occurReasonsOther'),created:new Date().toISOString()};
+    if(!t)return err('請選擇傷口種類');
+    if(t==='其他'&&!o.woundTypeOther)return err('請輸入其他傷口種類');
+    if(!o.occurDate&&!o.occurDateUnknown)return err('請輸入發生日期');
+    if(!o.regionSelect)return err('請選擇傷口部位');
+    if(o.regionSelect==='999'&&!o.regionOther)return err('請輸入其他部位');
+    if(t===PT){
+      if(!o.occurPlace)return err('請選擇發生地點');
+      if(o.occurPlace==='院外'&&!o.occurOutsidePlace)return err('請選擇院外地點');
+      if(o.occurPlace==='院外'&&o.occurOutsidePlace==='其他'&&!o.occurOutsidePlaceOther)return err('請輸入其他地點');
+      if(o.occurPlace==='院內'&&!o.station)return err('請輸入護理站');
+      if(!o.occurReasons)return err('請選擇發生原因');
+      if(o.occurReasons.split(',').includes('999')&&!o.occurReasonsOther)return err('請輸入其他原因');}
+    db.wounds.push(o);if(save())setView({name:'list'});};
+}
+
+/* ---------- 畫面：傷口評估紀錄清單 ---------- */
+function renderRecords(){
+  const w=db.wounds.find(x=>x.id===view.woundId);if(!w)return setView({name:'list'});
+  $('#title').textContent='傷口評估記錄';
+  const rs=sortRec(db.records.filter(r=>r.woundId===w.id)),t=w.woundType,go=gradeOpts(t);
+  $('#app').innerHTML=`<div class="card"><b>${esc(regionName(w))}</b> <span class="tag">${esc(t)}</span><span class="muted"> 共 ${rs.length} 筆評估</span>
+   </div>`+
+  (rs.length?rs.map(r=>{
+   const rows=[['燙傷範圍',t==='燙傷'&&r.scaldRange?r.scaldRange+'%':''],['周圍皮膚',multi(SKIN,r.surroundSkin,r.surroundSkinOther)],['滲出物量',lbl(QTY,r.exudateQuantity||'')],
+    ['滲出物性質',r.exudateQuantity!=='0'?multi(QLT,r.exudateQuality,r.exudateQualityOther):''],['接觸隔離',lbl(ISOLATE,r.contactIsolate||'')],
+    ['換藥方式',multi(patOpts(t),r.dressingPattern,r.dressingPatternOther)],['換藥頻次',multi(FREQ,r.dressingPatternFreq,r.dressingPatternFreqOther)],['護理措施',multi(NI,r.nursingIntervention,r.nursingInterventionOther)]].filter(x=>x[1]);
+   const sz=r.woundSizeNA?'不適用':(r.woundLength||r.woundWidth||r.woundDepth)?`${r.woundLength||'-'}×${r.woundWidth||'-'}×${r.woundDepth||'-'} cm`:'';
+   return `<div class="card"><div class="row" style="align-items:center"><div style="flex:3"><b>${esc(r.evalDate)} ${esc(r.evalTime)}</b>${r.isSupplementary?' <span class="tag">補輸</span>':''}
+    ${go&&r.woundGrade?`<span class="tag c">${esc(gradeText(t,r.woundGrade))}</span>`:''}${sz?`<span class="muted"> 大小 ${esc(sz)}</span>`:''}</div>
+    <div class="bar" style="margin:0"><button class="btn o sm" data-e="${r.id}">編輯</button><button class="btn d sm" data-d="${r.id}">刪除</button></div></div>
+    ${r.photos&&r.photos.length?`<div class="photos">${r.photos.map(p=>`<div class="ph"><img src="${p.data}" data-zoom alt="傷口照片"></div>`).join('')}</div>`:''}
+    <details><summary class="muted" style="cursor:pointer;margin-top:6px">查看詳細評估</summary><div class="detail">${rows.map(x=>`<b>${x[0]}</b><span>${esc(x[1])}</span>`).join('')}</div></details>
+    <div class="notation"><b>護理紀錄 O：</b>${esc(notationO(r,w))}\n<b>護理紀錄 I：</b>${esc(notationI(r,w))}</div>
+    <div class="bar"><button class="btn s sm" data-copy="${r.id}">複製護理紀錄文字</button></div></div>`}).join(''):'<div class="card muted">尚無評估紀錄。</div>')+'<button class="btn p fab" id="addR">＋ 新增評估</button>';
+  $('#addR').onclick=()=>setView({name:'addRecord',woundId:w.id});
+  document.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>setView({name:'addRecord',woundId:w.id,recId:b.dataset.e}));
+  document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{if(confirm('刪除此評估紀錄？')){db.records=db.records.filter(r=>r.id!==b.dataset.d);save();render();}});
+  document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>{const r=db.records.find(x=>x.id===b.dataset.copy);navigator.clipboard.writeText(notationO(r,w)+'\n'+notationI(r,w)).then(()=>{b.textContent='已複製 ✓'});});
+  bindZoom();
+}
+
+/* ---------- 畫面：新增/編輯傷口評估 ---------- */
+let photoBuf=[];
+function renderAddRecord(){
+  const w=db.wounds.find(x=>x.id===view.woundId);if(!w)return setView({name:'list'});
+  const t=w.woundType,edit=view.recId?db.records.find(r=>r.id===view.recId):null;
+  const prev=sortRec(db.records.filter(r=>r.woundId===w.id))[0];
+  const r=edit||{evalDate:today(),evalTime:nowT()};
+  photoBuf=edit&&edit.photos?edit.photos.map(p=>({...p})):[];
+  $('#title').textContent=(edit?'編輯':'新增')+'傷口評估';
+  const go=gradeOpts(t);
+  const ditto=prev&&!edit?`<div class="bar" style="margin:0 0 10px;justify-content:space-between"><span class="muted">可帶入上一筆（${esc(prev.evalDate)}）的內容</span><button type="button" class="btn o sm" id="dittoBtn">同上筆</button></div>`:'';
+  $('#app').innerHTML=`<form id="f"><div class="card"><b>${esc(regionName(w))}</b> <span class="tag">${esc(t)}</span></div>${ditto}
+   ${sec('基本資料',`<div class="row">${inp('evalDate','評估日期 *',r.evalDate,'date')}${inp('evalTime','時間 *',r.evalTime,'time')}<label class="opts" style="flex:.5"><input type="checkbox" name="isSupplementary" ${r.isSupplementary?'checked':''}><span>補輸</span></label></div>`)}
+   ${sec('傷口照片（最多 5 張）',`<div class="shoot"><label><b>📷</b>拍照<input type="file" class="photoIn" accept="image/*" capture="environment"></label><label><b>🖼️</b>從相簿選取<input type="file" class="photoIn" accept="image/*" multiple></label></div><div class="muted" style="margin-top:4px">照片會縮至長邊 1280px、JPEG 壓縮後儲存；原始檔名、尺寸與時間一併記錄於 metadata。</div><div class="photos" id="photoBox"></div>`)}
+   ${showSize(t)?sec('傷口大小(cm)',`<div id="sizeBox" class="row">${inp('woundLength','長',r.woundLength,'number','step="0.1" min="0"')}${inp('woundWidth','寬',r.woundWidth,'number','step="0.1" min="0"')}${inp('woundDepth','深',r.woundDepth,'number','step="0.1" min="0"')}</div><label class="opts" style="margin-top:6px"><input type="checkbox" name="woundSizeNA" ${r.woundSizeNA?'checked':''}><span>不適用</span></label>`):sec('燙傷範圍(%) *',`<div class="row">${inp('scaldRange','燙傷範圍',r.scaldRange,'number','min="0" max="100" step="0.1" placeholder="%"')}</div>`)}
+   ${sec('周圍皮膚',check('surroundSkin',SKIN,r.surroundSkin)+`<div id="skinOther" class="hidden" style="margin-top:6px">${inp('surroundSkinOther','其他狀況',r.surroundSkinOther)}</div>`)}
+   ${go?sec('傷口等級'+(t===PT?' *':''),radio('woundGrade',go,r.woundGrade,true)):''}
+   ${sec('滲出物量',radio('exudateQuantity',QTY,r.exudateQuantity))}
+   <div id="qltSec">${sec('滲出物性質',check('exudateQuality',QLT,r.exudateQuality)+`<div id="qltOther" class="hidden" style="margin-top:6px">${inp('exudateQualityOther','其他性質',r.exudateQualityOther)}</div>`)}</div>
+   ${sec('接觸隔離',radio('contactIsolate',ISOLATE,r.contactIsolate))}
+   ${sec('換藥方式'+(t==='燙傷'?'（燙傷）':''),check('dressingPattern',patOpts(t),r.dressingPattern,true)+`<div id="patOther" class="hidden" style="margin-top:6px">${inp('dressingPatternOther','其他方式',r.dressingPatternOther)}</div>`)}
+   ${sec('換藥頻次',radio('dressingPatternFreq',FREQ,r.dressingPatternFreq)+`<div id="freqOther" class="hidden" style="margin-top:6px">${inp('dressingPatternFreqOther','其他頻次',r.dressingPatternFreqOther)}</div>`)}
+   ${sec('護理措施',check('nursingIntervention',NI,r.nursingIntervention,true)+`<div id="niOther" class="hidden" style="margin-top:6px">${inp('nursingInterventionOther','其他措施',r.nursingInterventionOther)}</div>`)}
+   ${sec('護理紀錄預覽（系統自動產生）','<div class="notation" id="preview"></div>')}
+   <div class="bar actions"><div class="err" id="err"></div><button type="button" class="btn s" id="cancel">取消</button><button class="btn p">儲存</button></div></form>`;
+  const f=$('#f');
+  const collect=()=>{const o={};
+   ['evalDate','evalTime','woundLength','woundWidth','woundDepth','scaldRange','surroundSkinOther','exudateQualityOther','dressingPatternOther','dressingPatternFreqOther','nursingInterventionOther'].forEach(n=>o[n]=getVal(f,n));
+   ['woundGrade','exudateQuantity','contactIsolate','dressingPatternFreq'].forEach(n=>o[n]=getRadio(f,n));
+   ['surroundSkin','exudateQuality','dressingPattern','nursingIntervention'].forEach(n=>o[n]=getCheck(f,n));
+   o.isSupplementary=f.isSupplementary.checked;o.woundSizeNA=!!(f.woundSizeNA&&f.woundSizeNA.checked);
+   if(o.woundSizeNA||!showSize(t)){o.woundLength=o.woundWidth=o.woundDepth='';}
+   if(showSize(t))o.scaldRange='';
+   if(o.exudateQuantity==='0'){o.exudateQuality='';o.exudateQualityOther='';}
+   if(!o.surroundSkin.split(',').includes('99'))o.surroundSkinOther='';
+   if(!o.dressingPattern.split(',').includes('99'))o.dressingPatternOther='';
+   if(o.dressingPatternFreq!=='99')o.dressingPatternFreqOther='';
+   if(!o.nursingIntervention.split(',').includes('99'))o.nursingInterventionOther='';
+   if(!o.exudateQuality.split(',').includes('99'))o.exudateQualityOther='';
+   return o;};
+  const toggles=()=>{
+    const c=n=>getCheck(f,n).split(',');
+    const sb=$('#sizeBox');if(sb)sb.classList.toggle('hidden',f.woundSizeNA.checked);
+    $('#skinOther').classList.toggle('hidden',!c('surroundSkin').includes('99'));
+    const qz=getRadio(f,'exudateQuantity');$('#qltSec').classList.toggle('hidden',!qz||qz==='0');
+    $('#qltOther').classList.toggle('hidden',!c('exudateQuality').includes('99'));
+    $('#freqOther').classList.toggle('hidden',getRadio(f,'dressingPatternFreq')!=='99');
+    $('#patOther').classList.toggle('hidden',!c('dressingPattern').includes('99'));
+    $('#niOther').classList.toggle('hidden',!c('nursingIntervention').includes('99'));
+    const o=collect();$('#preview').innerHTML='<b>O：</b>'+esc(notationO(o,w))+'\n<b>I：</b>'+esc(notationI(o,w));};
+  f.addEventListener('change',toggles);f.addEventListener('input',toggles);
+  if($('#dittoBtn'))$('#dittoBtn').onclick=()=>{ // 同上筆：帶入除日期時間、照片外的欄位
+    const seed=prev;
+    f.querySelectorAll('input[type=text],input[type=number]').forEach(i=>{if(seed[i.name]!==undefined)i.value=seed[i.name]??''});
+    ['woundGrade','exudateQuantity','contactIsolate','dressingPatternFreq'].forEach(n=>f.querySelectorAll(`input[name="${n}"]`).forEach(i=>i.checked=i.value===seed[n]));
+    ['surroundSkin','exudateQuality','dressingPattern','nursingIntervention'].forEach(n=>{const s=(seed[n]||'').split(',');f.querySelectorAll(`input[name="${n}"]`).forEach(i=>i.checked=s.includes(i.value))});
+    if(f.woundSizeNA)f.woundSizeNA.checked=!!seed.woundSizeNA;toggles();};
+  const drawPhotos=()=>{$('#photoBox').innerHTML=photoBuf.map((p,i)=>`<div class="ph"><img src="${p.data}" data-zoom alt=""><button type="button" class="x" data-x="${i}">×</button><div class="muted" style="font-size:11px">${esc(p.width)}×${esc(p.height)}</div></div>`).join('');
+    document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{photoBuf.splice(+b.dataset.x,1);drawPhotos()});bindZoom();};
+  document.querySelectorAll('.photoIn').forEach(el=>el.onchange=async e=>{for(const file of e.target.files){if(photoBuf.length>=5){alert('最多 5 張');break}
+    try{photoBuf.push(await compress(file))}catch(x){alert('無法讀取：'+file.name)}}e.target.value='';drawPhotos();});
+  drawPhotos();
+  $('#cancel').onclick=()=>setView({name:'records',woundId:w.id});
+  f.onsubmit=e=>{e.preventDefault();const o=collect(),err=m=>{$('#err').textContent=m;return false};
+    if(!o.evalDate||!o.evalTime)return err('請輸入評估日期與時間');
+    if(t===PT&&!o.woundGrade)return err('請選擇傷口等級');
+    if(t==='燙傷'&&o.scaldRange==='')return err('請輸入燙傷範圍');
+    if(o.surroundSkin.split(',').includes('99')&&!o.surroundSkinOther)return err('請輸入周圍皮膚其他狀況');
+    if(o.exudateQuality.split(',').includes('99')&&!o.exudateQualityOther)return err('請輸入其他滲出物性質');
+    if(o.dressingPattern.split(',').includes('99')&&!o.dressingPatternOther)return err('請輸入其他換藥方式');
+    if(o.dressingPatternFreq==='99'&&!o.dressingPatternFreqOther)return err('請輸入其他換藥頻次');
+    if(o.nursingIntervention.split(',').includes('99')&&!o.nursingInterventionOther)return err('請輸入其他護理措施');
+    o.photos=photoBuf;o.woundId=w.id;
+    if(edit)Object.assign(edit,o,{updated:new Date().toISOString()});else db.records.push({id:uid(),created:new Date().toISOString(),...o});
+    if(save())setView({name:'records',woundId:w.id});};
+  toggles();
+}
+
+function compress(file){return new Promise((res,rej)=>{const img=new Image(),url=URL.createObjectURL(file);
+  img.onload=()=>{const M=1280,s=Math.min(1,M/Math.max(img.width,img.height)),w=Math.round(img.width*s),h=Math.round(img.height*s);
+   const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);URL.revokeObjectURL(url);
+   res({data:c.toDataURL('image/jpeg',.82),name:file.name,width:w,height:h,originalWidth:img.width,originalHeight:img.height,originalSize:file.size,lastModified:new Date(file.lastModified).toISOString(),capturedAt:new Date().toISOString()})};
+  img.onerror=rej;img.src=url;});}
+function bindZoom(){document.querySelectorAll('[data-zoom]').forEach(i=>i.onclick=()=>{$('#lightbox img').src=i.src;$('#lightbox').classList.remove('hidden')});}
+$('#lightbox').onclick=()=>$('#lightbox').classList.add('hidden');
+
+/* ---------- 更多功能：匯出 / 匯入 / 清空 ---------- */
+const closeSheet=()=>$('#sheet').classList.add('hidden');
+$('#btnMore').onclick=()=>$('#sheet').classList.remove('hidden');
+$('#btnClose').onclick=closeSheet;
+$('#sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
+$('#btnExport').onclick=()=>{closeSheet();
+  const out={exportedAt:new Date().toISOString(),schema:'wound-demo-v1',note:'wounds=傷口部位；records=傷口評估(含 photos[].data 為 JPEG base64)',...db};
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,1)],{type:'application/json'}));a.download='wound-data-'+today()+'.json';a.click();};
+$('#btnImport').onclick=()=>{closeSheet();$('#importFile').click()};
+$('#importFile').onchange=e=>{const fl=e.target.files[0];if(!fl)return;const rd=new FileReader();rd.onload=()=>{try{const j=JSON.parse(rd.result);
+  if(!Array.isArray(j.wounds)||!Array.isArray(j.records))throw 0;if(!confirm('匯入將覆蓋目前資料，確定？'))return;db={wounds:j.wounds,records:j.records};save();setView({name:'list'})}catch(x){alert('檔案格式不正確')}};rd.readAsText(fl);e.target.value='';};
+$('#btnClear').onclick=()=>{closeSheet();if(confirm('清空所有傷口與評估資料？（建議先匯出）')){db={wounds:[],records:[]};save();setView({name:'list'})}};
+render();
+</script>
+</body>
+</html>
